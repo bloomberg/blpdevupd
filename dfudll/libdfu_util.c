@@ -52,7 +52,7 @@ int libdfu_util_download(int handle,
 		ret = dfu_download(dif->dev_handle, dif->interface,
 			chunk_size, transaction++, chunk_size ? buf : NULL);
 		if (ret < 0) {
-			warnx("Error during download");
+			fprintf(stderr, "Error during download: ret = %d\n", ret);
 			goto out;
 		}
 		bytes_sent += chunk_size;
@@ -61,7 +61,7 @@ int libdfu_util_download(int handle,
 		do {
 			ret = dfu_get_status(dif, &dst);
 			if (ret < 0) {
-				errx(EX_IOERR, "Error during download get_status");
+				fprintf(stderr, "Error during download get_status: ret = %d\n", ret);
 				goto out;
 			}
 
@@ -91,7 +91,7 @@ int libdfu_util_download(int handle,
 	ret = dfu_download(dif->dev_handle, dif->interface,
 		0, transaction, NULL);
 	if (ret < 0) {
-		errx(EX_IOERR, "Error sending completion packet");
+		fprintf(stderr, "Error sending completion packet: ret = %d\n", ret);
 		goto out;
 	}
 
@@ -107,7 +107,9 @@ get_status:
 	/* Transition to MANIFEST_SYNC state */
 	ret = dfu_get_status(dif, &dst);
 	if (ret < 0) {
-		warnx("unable to read DFU status after completion");
+		fprintf(stderr, "unable to read DFU status after completion: ret = %d\n", ret);
+		// reset ret code to 0 to not indicate failure of download
+		ret = 0;
 		goto out;
 	}
 	printf("state(%u) = %s, status(%u) = %s\n", dst.bState,
@@ -131,5 +133,7 @@ get_status:
 	printf("Done!\n");
 
 out:
+	if (ret < 0)
+		return ret;	
 	return bytes_sent;
 }
